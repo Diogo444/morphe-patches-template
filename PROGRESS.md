@@ -40,3 +40,29 @@ Fichiers ajoutés à cette étape : AGENTS.md et PROGRESS.md.
 ## Vérification de la ressource
 
 `CustomCategoryColorsPatch.kt` résout maintenant `id/filter_bar` avec `resourceId` au patchage et passe l'identifiant à `CustomCategoryColorsPatch.java`. En présence de couleurs ou de réglages, un APK dépourvu de ce repère échoue explicitement. `CustomCategoryColorsTest.kt` couvre ce cas. Compilation Android, intégrité du bundle et 7 tests réussis, dont 5 côté patcher et 2 côté extension.
+
+## Procédure de validation sur YouTube
+
+**État actuel** — 21.35.448 est une cible expérimentale tirée de `morphe-patches` révision `99002f12e`. Aucune version confirmée. L'APK original manque et ADB ne liste aucun appareil. Les essais suivants restent à réaliser.
+
+1. Obtenir l'APK original monofichier de YouTube 21.35.448, paquet `com.google.android.youtube`, hors dépôt. Vérifier la version avec `aapt dump badging` et les certificats avec `apksigner verify --print-certs`. Comparer les empreintes avec `CustomCategoryColorsPatch.kt`.
+2. Dans Morphe Desktop, charger le bundle local `patches/build/libs/patches-1.0.0.mpp`. Activer les options développeur, la validation des fingerprints et la vérification avec le SDK Android. En CLI, depuis la racine du modèle, définir `DESKTOP` comme chemin du JAR Desktop et `APK` comme chemin de l'APK original. Utiliser un dossier de sortie extérieur au dépôt.
+
+   ```bash
+   java -jar "$DESKTOP" patch -p patches/build/libs/patches-1.0.0.mpp \
+     --exclusive -e "Custom category colors" \
+     '-OunselectedColor=#F4DB75' '-OselectedColor=#183B6A' \
+     --validate --verify-with-sdk "$HOME/Android/Sdk" \
+     -o /tmp/youtube-category-test.apk "$APK"
+   ```
+
+3. Vérifier les correspondances uniques de l'activité, du fragment de navigation, de la recherche et de l'écriture de l'endpoint. Pour la lecture de l'identifiant, le hook officiel autorise une ou deux méthodes équivalentes. Vérifier l'absence d'erreurs de vérification DEX. Relever les messages et la version de chaque bundle.
+4. Refaire le test avec le bundle officiel contenant le contrat add-on, ajouté via un second `-p`. Pour l'installation, choisir les patchs officiels adaptés au mode d'installation et conserver les options de validation. Tester aussi le patch de masquage de la barre, puis la personnalisation du thème. Vérifier les quatre entrées dans les paramètres Morphe du fil d'accueil.
+5. Sur un appareil de test Android 10 ou ultérieur, utiliser une installation de test compatible avec la signature et le mode choisis. Ouvrir Accueil et alterner entre Tous, Jeux vidéo, Musique et les autres catégories disponibles. Vérifier la couleur sélectionnée, les autres fonds, le texte noir sur jaune et blanc sur bleu, les formes et les retours tactiles.
+6. Modifier chaque couleur depuis les paramètres Morphe et revenir à l'accueil. Désactiver chaque interrupteur séparément puis les deux. Vérifier la restauration, le redémarrage, la rotation, les thèmes clair et sombre, le défilement horizontal, le rafraîchissement et le retour depuis une page en cache.
+7. Comparer à l'original avec TalkBack, navigation au clavier, taille de texte agrandie et focus. Vérifier que les catégories restent accessibles et que la recherche, les abonnements, les chaînes, les commentaires et les vidéos associées gardent leur apparence habituelle. Consulter `adb logcat -s CategoryColors AndroidRuntime` en cas d'erreur.
+8. Si le style ne change pas, inspecter la hiérarchie de `filter_bar` sur l'appareil. Relever la classe des libellés, le propriétaire du fond et le signal de sélection. L'implémentation actuelle exige au moins deux libellés natifs cliquables avec fond et une sélection unique. Les variantes Litho, Compose ou les catégories dont l'état est porté par un parent nécessitent une analyse distincte. Documenter les résultats avant d'élargir la liste des versions.
+
+## Vérification finale du bundle
+
+Le générateur du modèle a chargé le fichier `.mpp` dans un répertoire temporaire. Il a identifié `Custom category colors`, les deux options, le paquet YouTube et la cible expérimentale 21.35.448. Compilation, intégrité de l'archive et 7 tests réussis. La procédure ci-dessus est documentée dans PROGRESS.md.
