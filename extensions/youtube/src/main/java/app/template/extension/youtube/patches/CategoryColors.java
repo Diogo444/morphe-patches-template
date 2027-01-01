@@ -3,6 +3,11 @@ package app.template.extension.youtube.patches;
 final class CategoryColors {
     private CategoryColors() {}
 
+    static int parse(String value) {
+        if (value == null || !value.matches("#[0-9a-fA-F]{6}")) return 0;
+        return 0xFF000000 | Integer.parseInt(value.substring(1), 16);
+    }
+
     // Zero is reserved for the original style. Custom backgrounds are always opaque.
     static int foreground(int background) {
         final double luminance = 0.2126 * linear(background >> 16)

@@ -21,3 +21,11 @@ Fichiers ajoutés à cette étape : AGENTS.md et PROGRESS.md.
 - `extensions/youtube/` contient le module Gradle, son manifeste minimal et trois classes Java (`CustomCategoryColorsPatch`, `CategoryColors`, `CategoryLifecycle`). Le DEX dédié évite les collisions avec les extensions officielles. L'extension cible les libellés natifs cliquables de `filter_bar` avec fond et sélection explicite. Elle clone le fond, conserve le style pour la restauration et choisit du texte noir ou blanc selon la luminance relative.
 - Compilation Kotlin puis `./gradlew buildAndroid --console=plain` réussies. Archive contrôlée avec `unzip -tq`, classes du patch et `extensions/youtube.mpe` présents. Le rendu et les correspondances sur APK restent à tester.
 - Étape suivante : ajouter les réglages via le mécanisme officiel d'extension des préférences et tester les calculs de couleur.
+
+## Réglages en application
+
+- Ajout de `CategorySettingsPatch.kt` et `CategorySettings.java`. Modification de `CustomCategoryColorsPatch.kt`, `CustomCategoryColorsPatch.java`, `CategoryColors.java`, `CategoryLifecycle.java` et `extensions/youtube/build.gradle.kts`.
+- Le bundle déclare quatre préférences dans `morphe_addon_prefs.xml` pour `morphe_feed_screen`. Avec les classes officielles disponibles, le patch utilise `AddOnManager.registerAddOns()` et les préférences `BooleanSettingPreference` et `ColorPickerPreference`. Références locales : `youtube/misc/addon/AddOnSupport.kt`, `shared/misc/settings/SettingsPatch.kt` et `extensions/youtube/.../addon/AddOnManager.java`.
+- Chaque couleur est activable séparément. Les options de compilation définissent les valeurs initiales. En leur absence, les interrupteurs sont désactivés et les sélecteurs proposent un bleu et un violet. Au retour dans l'activité, les valeurs sont relues. La bibliothèque partagée est utilisée en `compileOnly`. Le mode autonome utilise les options du patch.
+- La recherche de la barre se fait au changement de disposition, avec vérification de la sélection avant le dessin. Une couleur mal formée ou transparente revient au style original.
+- `./gradlew buildAndroid --console=plain` et `unzip -tq` réussis, quatre clés présentes dans le DEX. L'intégration des réglages dans YouTube reste à vérifier avec un bundle officiel contenant le contrat add-on.

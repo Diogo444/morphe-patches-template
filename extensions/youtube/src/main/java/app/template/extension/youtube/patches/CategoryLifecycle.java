@@ -15,7 +15,9 @@ final class CategoryLifecycle implements Application.ActivityLifecycleCallbacks 
 
     @Override public void onActivityCreated(Activity activity, Bundle state) {}
     @Override public void onActivityStarted(Activity activity) {}
-    @Override public void onActivityResumed(Activity activity) {}
+    @Override public void onActivityResumed(Activity activity) {
+        if (activity == owner) patch.refresh();
+    }
     @Override public void onActivityPaused(Activity activity) {}
     @Override public void onActivityStopped(Activity activity) {}
     @Override public void onActivitySaveInstanceState(Activity activity, Bundle state) {}

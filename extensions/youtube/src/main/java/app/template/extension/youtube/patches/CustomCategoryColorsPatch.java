@@ -23,17 +23,21 @@ public final class CustomCategoryColorsPatch implements ViewTreeObserver.OnPreDr
 
     private final Activity activity;
     private final int barId;
-    private final int normalColor;
-    private final int selectedColor;
+    private int normalColor;
+    private int selectedColor;
+    private boolean home;
+    private View bar;
     private final Map<TextView, Style> styled = new HashMap<>();
     private final ArrayList<TextView> labels = new ArrayList<>();
     private ViewTreeObserver observer;
+    private final ViewTreeObserver.OnGlobalLayoutListener layoutListener;
 
     private CustomCategoryColorsPatch(Activity activity, int normalColor, int selectedColor) {
         this.activity = activity;
         this.normalColor = normalColor;
         this.selectedColor = selectedColor;
         barId = activity.getResources().getIdentifier("filter_bar", "id", activity.getPackageName());
+        layoutListener = () -> bar = activity.findViewById(barId);
     }
 
     public static void install(Activity activity, int normalColor, int selectedColor) {
@@ -57,32 +61,42 @@ public final class CustomCategoryColorsPatch implements ViewTreeObserver.OnPreDr
         CustomCategoryColorsPatch patch = current.get();
         if (patch == null) return;
         try {
-            if (HOME_BROWSE_ID.equals(browseId)) {
-                patch.start();
-            } else {
-                patch.stop();
-            }
+            patch.home = HOME_BROWSE_ID.equals(browseId);
+            patch.refresh();
         } catch (RuntimeException ex) {
             Log.e(TAG, "onBrowseId failure", ex);
         }
     }
 
-    private void start() {
-        if (barId == 0 || observer != null) return;
+    void refresh() {
+        if (settings != null) {
+            normalColor = settings.color(false);
+            selectedColor = settings.color(true);
+        }
+        if (!home || barId == 0 || (normalColor == 0 && selectedColor == 0)) {
+            stop();
+            return;
+        }
+        if (observer != null && observer.isAlive()) return;
         observer = activity.getWindow().getDecorView().getViewTreeObserver();
+        observer.addOnGlobalLayoutListener(layoutListener);
+        layoutListener.onGlobalLayout();
         observer.addOnPreDrawListener(this);
     }
 
     void stop() {
-        if (observer != null && observer.isAlive()) observer.removeOnPreDrawListener(this);
+        if (observer != null && observer.isAlive()) {
+            observer.removeOnGlobalLayoutListener(layoutListener);
+            observer.removeOnPreDrawListener(this);
+        }
         observer = null;
+        bar = null;
         restoreAll();
     }
 
     @Override
     public boolean onPreDraw() {
         try {
-            View bar = activity.findViewById(barId);
             if (bar != null && bar.isShown()) update(bar);
             else restoreAll();
         } catch (RuntimeException ex) {
@@ -122,9 +136,10 @@ public final class CustomCategoryColorsPatch implements ViewTreeObserver.OnPreDr
             if (state == null) continue;
             Drawable tinted = state.newDrawable(label.getResources()).mutate();
             tinted.setTint(color);
-            styled.put(label, new Style(label, tinted, color));
+            Style style = new Style(label, tinted, color);
+            styled.put(label, style);
             label.setBackground(tinted);
-            label.setTextColor(CategoryColors.foreground(color));
+            label.setTextColor(style.foreground);
         }
     }
 
@@ -152,6 +167,12 @@ public final class CustomCategoryColorsPatch implements ViewTreeObserver.OnPreDr
         styled.clear();
         labels.clear();
     }
+
+    interface Settings {
+        int color(boolean selected);
+    }
+
+    static Settings settings;
 
     private static final class Style {
         private final Drawable original;

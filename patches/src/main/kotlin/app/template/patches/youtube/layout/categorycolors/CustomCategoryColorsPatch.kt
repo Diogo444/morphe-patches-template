@@ -12,6 +12,7 @@ import app.morphe.patcher.patch.ApkFileType
 import app.morphe.patcher.patch.AppTarget
 import app.morphe.patcher.patch.Compatibility
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
 import app.morphe.patcher.patch.colorOption
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.findInstructionIndicesReversed
@@ -60,13 +61,25 @@ val customCategoryColorsPatch = patch(
     )
 
     execute {
+        addCategoryPreferences()
+    }
+
+    // Other bundles may merge their extensions after this patch executes.
+    finalize {
         val normalColor = unselected.colorInt ?: 0
         val selectedColor = selected.colorInt ?: 0
-        if (normalColor == 0 && selectedColor == 0) return@execute
+        val hasSettings = classDefByOrNull(ADD_ON_MANAGER) != null &&
+                classDefByOrNull(COLOR_PICKER) != null
+        if (hasSettings) {
+            registerCategorySettings(normalColor, selectedColor)
+        } else if (normalColor == 0 && selectedColor == 0) {
+            return@finalize
+        }
 
         YouTubeActivityOnCreateFingerprint.method.addInstructions(
             0,
             """
+                ${if (hasSettings) "invoke-static {}, $ADD_ON_MANAGER->ensureLoaded()V" else ""}
                 const t0, $normalColor
                 const t1, $selectedColor
                 invoke-static { p0, t0, t1 }, $EXTENSION_CLASS->install(Landroid/app/Activity;II)V
