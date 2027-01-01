@@ -66,3 +66,14 @@ Fichiers ajoutés à cette étape : AGENTS.md et PROGRESS.md.
 ## Vérification finale du bundle
 
 Le générateur du modèle a chargé le fichier `.mpp` dans un répertoire temporaire. Il a identifié `Custom category colors`, les deux options, le paquet YouTube et la cible expérimentale 21.35.448. Compilation, intégrité de l'archive et 7 tests réussis. La procédure ci-dessus est documentée dans PROGRESS.md.
+
+## Correction du chargement Android
+
+Le fichier importé sur le téléphone et l'ancien fichier local avaient le même SHA-256 (`f43618a6…`). Le manifeste, l'index `META-INF/morphe/patch-classes`, les classes JVM et les extensions étaient présents. Le DEX principal manquait. Le chargeur `loadPatchesFromDex` du Patcher 2.9.2, exécuté sur le téléphone API 37 arm64 via ADB, a reproduit l'échec `Failed to find entry 'classes.dex'`. La découverte JVM réussissait malgré cette absence.
+
+Le plugin 2.3.1 ajoute le DEX directement au JAR. Le workflow officiel `build_pull_request.yml` signale qu'une tâche JVM ultérieure recrée ce JAR. La comparaison avec le bundle officiel 2.8.0 confirme la présence de `classes.dex` à la racine, en plus des extensions `.mpe`. Les fichiers DEX des extensions servent au patchage de l'application.
+
+- `patches/build.gradle.kts` isole l'archive de travail et copie le résultat Android vérifié par remplacement atomique dans `patches/build/libs/`. Le manifeste indique désormais **Diogo's Patches**, auteur Diogo, Patcher 2.9.2. Les métadonnées fictives du modèle ont été retirées.
+- `patches/src/test/kotlin/app/template/patches/AndroidBundleTest.kt` vérifie les déclarations publiques statiques indexées dans le DEX, les références internes, l'extension et la découverte JVM. Les tests précédents exécutaient le patch directement sur des fixtures. Le test DEX statique complète l'essai réel sur ART.
+- `./gradlew buildAndroid --console=plain` et les 9 tests réussis. Une exécution ultérieure de `:patches:jar` a retiré le DEX de l'intermédiaire uniquement. Le SHA-256 du livrable a été conservé. Le cache Kotlin DSL du script de compilation a été déplacé temporairement après une erreur `StackOverflowError`, puis reconstruit.
+- Le chargeur DEX sur Android a découvert **27 patchs**, dont `Custom category colors` et les deux options. Les autres sont les exemples Neo calculator du modèle. La réimportation dans l'interface Manager reste à vérifier.

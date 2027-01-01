@@ -4,6 +4,9 @@ import com.android.tools.r8.D8Command
 import com.android.tools.r8.OutputMode
 import com.android.tools.r8.utils.ArchiveResourceProvider
 import ru.vyarus.gradle.plugin.animalsniffer.AnimalSniffer
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
+import java.util.zip.ZipFile
 
 plugins {
     // Fails the build if the patches file uses JDK APIs that do not exist on Android.
@@ -13,12 +16,11 @@ plugins {
 group = "app.template"
 
 patches {
-    // TODO: Update this section with your project details.
     about {
-        name = "UserXYZ Patches"
-        description = "Patches for apps I like"
-        source = "git@github.com:UserXYZ/morphe-patches.git"
-        author = "Awesome dev"
+        name = "Diogo's Patches"
+        description = "Custom patches for YouTube"
+        source = "na"
+        author = "Diogo"
         contact = "na"
         website = "na"
         license = "GPLv3"
@@ -50,7 +52,13 @@ animalsniffer {
 }
 
 tasks {
+    // The Morphe plugin mutates the JVM archive in place. A later JVM task can
+    // rebuild it without DEX, so keep that intermediate out of the import folder.
+    jar {
+        destinationDirectory.set(layout.buildDirectory.dir("intermediates/patch-bundle"))
+    }
     val patchesFile = jar.flatMap { it.archiveFile }
+    val androidBundle = layout.buildDirectory.file(jar.flatMap { it.archiveFileName }.map { "libs/$it" })
 
     register<JavaExec>("generatePatchesList") {
         description = "Build patch with patch list"
@@ -119,6 +127,30 @@ tasks {
     // buildAndroid does not depend on check.
     named("buildAndroid") {
         dependsOn(checkAndroidApi)
+        doLast {
+            val source = patchesFile.get().asFile
+            ZipFile(source).use { archive ->
+                check(archive.getEntry("classes.dex")?.size?.let { it > 0 } == true) {
+                    "Missing classes.dex in the Android patch bundle"
+                }
+            }
+            val target = androidBundle.get().asFile
+            target.parentFile.mkdirs()
+            val staged = Files.createTempFile(target.parentFile.toPath(), "patches-", ".tmp")
+            try {
+                Files.copy(source.toPath(), staged, StandardCopyOption.REPLACE_EXISTING)
+                Files.move(staged, target.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
+            } finally {
+                Files.deleteIfExists(staged)
+            }
+            logger.lifecycle("Android bundle: $target")
+        }
+    }
+
+    test {
+        dependsOn("buildAndroid")
+        inputs.file(androidBundle)
+        systemProperty("morphe.bundle", androidBundle.get().asFile.absolutePath)
     }
 
     // Used by gradle-semantic-release-plugin.
