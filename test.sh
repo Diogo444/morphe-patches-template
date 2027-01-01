@@ -2,7 +2,7 @@
 set -Eeuo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-BUNDLE_PATH="$ROOT_DIR/patches/build/libs/patches-1.0.0.mpp"
+BUNDLE_PATH=""
 DESKTOP_JAR="${MORPHE_DESKTOP_JAR:-$ROOT_DIR/build/tools/morphe-desktop-2.9.0-all.jar}"
 OFFICIAL_BUNDLE="${OFFICIAL_BUNDLE:-$ROOT_DIR/build/tools/patches-2.8.0.mpp}"
 ANDROID_SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-$HOME/Android/Sdk}}"
@@ -13,7 +13,9 @@ KEYSTORE_ALIAS="${MORPHE_DEV_KEY_ALIAS:-MorpheDev}"
 KEYSTORE_PASS="${MORPHE_DEV_KEY_PASS:-morphe-dev-pass}"
 
 TARGET_YOUTUBE_VERSION="21.35.448"
-EXP_PACKAGE_NAME="app.morphe.android.youtube.exp"
+EXP_PACKAGE_NAME=""
+STANDALONE_DEFAULT_PACKAGE="org.diogoandrade.youtube"
+INTEGRATED_DEFAULT_PACKAGE="app.morphe.org.diogoandrade.youtube"
 PROTECTED_PACKAGES=("com.google.android.youtube" "app.morphe.android.youtube")
 
 OUT_APK="${TMPDIR:-/tmp}/morphe-youtube-exp/youtube-category-colors-exp.apk"
@@ -47,11 +49,12 @@ Options:
   -o, --out <path>           Output experimental APK path
                              (default: /tmp/morphe-youtube-exp/youtube-category-colors-exp.apk)
   --package-name <pkg>       Distinct package ID for the experimental APK
-                             (default: app.morphe.android.youtube.exp)
+                             (default: org.diogoandrade.youtube in --standalone,
+                              app.morphe.org.diogoandrade.youtube in integrated mode)
   --unselected-color <hex>   #RRGGBB or empty (default: #F4DB75)
   --selected-color <hex>     #RRGGBB or empty (default: #183B6A)
-  --standalone               Patch exclusively with Diogo's Patches (no official bundle;
-                             cannot be installed via --install to protect stock YouTube)
+  --standalone               Patch exclusively with Diogo's Patches (Isolate package +
+                             Custom category colors; no official bundle)
   --all-official             Include all default official patches alongside Clone app
                              and Custom category colors (default uses minimal official set)
   --install                  Prompt for confirmation and install experimental APK via ADB
@@ -187,16 +190,20 @@ if [[ "$MODE" == "integrated" && ! -f "$OFFICIAL_BUNDLE" ]]; then
     exit 1
 fi
 
+if [[ -z "$EXP_PACKAGE_NAME" ]]; then
+    if [[ "$MODE" == "standalone" ]]; then
+        EXP_PACKAGE_NAME="$STANDALONE_DEFAULT_PACKAGE"
+    else
+        EXP_PACKAGE_NAME="$INTEGRATED_DEFAULT_PACKAGE"
+    fi
+fi
+
 if is_protected_package "$EXP_PACKAGE_NAME"; then
     log_err "Refusing protected package name '$EXP_PACKAGE_NAME' (must not overwrite stock or existing Morphe YouTube)"
     exit 1
 fi
 if [[ "$MODE" == "integrated" && "$EXP_PACKAGE_NAME" != app.morphe.* ]]; then
-    log_warn "MicroG support prefixes non-original package names with 'app.morphe.'; consider app.morphe.android.youtube.exp"
-fi
-if [[ "$DO_INSTALL" -eq 1 && "$MODE" == "standalone" ]]; then
-    log_err "--install is disallowed in --standalone mode because the package name remains com.google.android.youtube"
-    exit 1
+    log_warn "MicroG support prefixes non-original package names with 'app.morphe.'; consider app.morphe.org.diogoandrade.youtube"
 fi
 
 log_ok "Java: $(java -version 2>&1 | head -n 1)"
@@ -207,11 +214,12 @@ log_ok "Android SDK: $ANDROID_SDK"
 if [[ "$SKIP_BUILD" -eq 0 ]]; then
     log_step "2. Building Android patch bundle (./gradlew buildAndroid)"
     (cd "$ROOT_DIR" && ./gradlew buildAndroid --console=plain)
-    log_ok "Build completed: $BUNDLE_PATH"
 else
     log_step "2. Skipping build (--skip-build)"
 fi
-[[ -f "$BUNDLE_PATH" ]] || { log_err "Bundle not found at $BUNDLE_PATH"; exit 1; }
+BUNDLE_PATH="$(find "$ROOT_DIR/patches/build/libs" -maxdepth 1 -type f -name "patches-*.mpp" | sort -V | tail -n 1 || true)"
+[[ -n "$BUNDLE_PATH" && -f "$BUNDLE_PATH" ]] || { log_err "Bundle not found in $ROOT_DIR/patches/build/libs"; exit 1; }
+log_ok "Bundle: $BUNDLE_PATH"
 
 # 3. Run automated unit tests
 if [[ "$SKIP_TESTS" -eq 0 ]]; then
@@ -324,6 +332,8 @@ if [[ "$MODE" == "standalone" ]]; then
     PATCH_ARGS+=(
         --exclusive
         -p "$BUNDLE_PATH"
+        -e "Isolate package"
+        "-OpackageName=$EXP_PACKAGE_NAME"
         -e "Custom category colors"
         "-OunselectedColor=$UNSELECTED_COLOR"
         "-OselectedColor=$SELECTED_COLOR"

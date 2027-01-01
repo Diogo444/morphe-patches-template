@@ -61,7 +61,9 @@ class AndroidBundleTest {
     @Test
     fun desktopDiscoversThePackagedPatch() {
         val patches = loadPatchesFromJar(setOf(bundle))
-        val patch = patches.single { it.name == "Custom category colors" }
-        assertEquals(setOf("selectedColor", "unselectedColor"), patch.options.keys)
+        val category = patches.single { it.name == "Custom category colors" }
+        assertEquals(setOf("selectedColor", "unselectedColor"), category.options.keys)
+        val isolate = patches.single { it.name == "Isolate package" }
+        assertEquals(setOf("packageName"), isolate.options.keys)
     }
 }

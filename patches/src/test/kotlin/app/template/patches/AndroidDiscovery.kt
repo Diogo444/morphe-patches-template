@@ -12,6 +12,10 @@ object AndroidDiscovery {
         check(category.options.keys == setOf("selectedColor", "unselectedColor")) {
             "Unexpected options: ${category.options.keys}"
         }
-        println("ART: ${patches.size} patches, ${category.name} ${category.options.keys}")
+        val isolate = patches.single { it.name == "Isolate package" }
+        check(isolate.options.keys == setOf("packageName")) {
+            "Unexpected isolate options: ${isolate.options.keys}"
+        }
+        println("ART: ${patches.size} patches, ${category.name} ${category.options.keys}, ${isolate.name} ${isolate.options.keys}")
     }
 }

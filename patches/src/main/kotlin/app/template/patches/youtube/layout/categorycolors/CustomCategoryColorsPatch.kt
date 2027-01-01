@@ -8,9 +8,6 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.fieldAccess
 import app.morphe.patcher.opcode
-import app.morphe.patcher.patch.ApkFileType
-import app.morphe.patcher.patch.AppTarget
-import app.morphe.patcher.patch.Compatibility
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.classDefByOrNull
 import app.morphe.patcher.patch.colorOption
@@ -19,6 +16,7 @@ import app.morphe.patcher.resource.ResourceType
 import app.morphe.patcher.resource.resourceId
 import app.morphe.patcher.util.findInstructionIndicesReversed
 import app.morphe.patcher.util.getReference
+import app.template.patches.youtube.shared.YOUTUBE_COMPATIBILITY
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
@@ -27,26 +25,13 @@ import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 private const val EXTENSION_CLASS = "Lapp/template/extension/youtube/patches/CustomCategoryColorsPatch;"
 private val opaqueColor = Regex("#[0-9a-fA-F]{6}")
 
-// YouTube metadata from morphe-patches youtube/shared/Constants.kt.
-private val youtube = Compatibility(
-    name = "YouTube",
-    packageName = "com.google.android.youtube",
-    apkFileType = ApkFileType.APK_REQUIRED,
-    appIconColor = 0xFF0033,
-    signatures = setOf(
-        "5aad2bee6db95d17e05a08d7d1e64c10a1511879154483916b6ae6c7fd9cb0c6",
-        "3d7a1223019aa39d9ea0e3436ab7c0896bfb4fb679f4de5fe7c23f326c8f994a"
-    ),
-    targets = listOf(AppTarget(version = "21.35.448", minSdk = 29, isExperimental = true))
-)
-
 @Suppress("unused")
 val customCategoryColorsPatch = patch(
     name = "Custom category colors",
     description = "Changes the background colors of selected and unselected categories on the Home feed.",
     default = false
 ) {
-    compatibleWith(youtube)
+    compatibleWith(YOUTUBE_COMPATIBILITY)
     extendWith("extensions/youtube.mpe")
 
     val unselected = colorOption(
