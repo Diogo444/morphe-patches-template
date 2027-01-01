@@ -153,6 +153,53 @@ tasks {
         systemProperty("morphe.bundle", androidBundle.get().asFile.absolutePath)
     }
 
+    // A standalone host for dalvikvm on Android. The bundle and its own dependencies
+    // must be absent from the parent loader, just as in Morphe Manager.
+    register("prepareAndroidProbe") {
+        val compiler = named<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>("compileTestKotlin")
+        dependsOn(compiler)
+        val probe = compiler.flatMap { it.destinationDirectory }
+            .map { it.file("app/template/patches/AndroidDiscovery.class") }
+        val host = configurations.runtimeClasspath.get().filter {
+            !it.name.startsWith("morphe-patches-library-") && !it.name.startsWith("gson-")
+        }
+        val androidJar = providers.gradleProperty("probeAndroidJar").map(::file).orElse(
+            providers.provider {
+                val sdkRoots = listOfNotNull(
+                    System.getenv("ANDROID_HOME"),
+                    System.getenv("ANDROID_SDK_ROOT"),
+                    "${System.getProperty("user.home")}/Android/Sdk"
+                ).map(::file)
+                sdkRoots.asSequence()
+                    .map { it.resolve("platforms") }
+                    .filter { it.isDirectory }
+                    .flatMap { it.listFiles()?.asSequence() ?: emptySequence() }
+                    .filter { it.isDirectory && it.name.startsWith("android-") }
+                    .sortedByDescending { it.name.removePrefix("android-").toDoubleOrNull() ?: 0.0 }
+                    .map { it.resolve("android.jar") }
+                    .firstOrNull { it.isFile }
+                    ?: throw GradleException("No android.jar found; pass -PprobeAndroidJar=/path/to/android.jar")
+            }
+        )
+        val output = layout.buildDirectory.file("probe/host.jar")
+        inputs.files(host, probe, androidJar)
+        outputs.file(output)
+        doLast {
+            val jar = output.get().asFile
+            jar.parentFile.mkdirs()
+            D8.run(
+                D8Command.builder()
+                    .addProgramFiles(host.files.map { it.toPath() })
+                    .addProgramFiles(probe.get().asFile.toPath())
+                    .addLibraryFiles(androidJar.get().toPath())
+                    .setMinApiLevel(26)
+                    .setMode(CompilationMode.RELEASE)
+                    .setOutput(jar.toPath(), OutputMode.DexIndexed)
+                    .build()
+            )
+        }
+    }
+
     // Used by gradle-semantic-release-plugin.
     publish {
         dependsOn("generatePatchesList")
