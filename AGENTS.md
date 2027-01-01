@@ -1,0 +1,10 @@
+# Développement des patchs
+
+- Lire PROGRESS.md, vérifier la branche et le travail en cours avec `git status -sb` et `git diff`. Préserver les changements de l'utilisateur.
+- Travailler dans ce dépôt. Consulter en lecture seule `../morphe-patcher/docs/`, `../morphe-patches/CONTRIBUTING.md`, les sources officielles et `../morphe-desktop/docs/documentation.md`.
+- Garder les patchs Kotlin dans `patches/src/main/kotlin/app/template/patches/<app>/<catégorie>/<fonction>`. Utiliser `<Fonction>Patch.kt`, `Fingerprints.kt`, un nom en anglais et une description au présent à la troisième personne terminée par un point.
+- Déclarer les dépendances avec `dependsOn` et les extensions DEX avec `extendWith`. Isoler les extensions Java par application. Réutiliser les bibliothèques Morphe disponibles. Éviter les doublons de classes avec les autres bundles.
+- Relever les cibles, signatures, ressources et instructions dans les sources officielles ou dans l'APK fourni. Documenter la provenance. Préférer les filtres stables de `Fingerprint` et les registres issus des correspondances. Utiliser `t0` pour les temporaires et préserver les étiquettes de branchement. Vérifier les correspondances multiples avec `--validate`.
+- Garder les cibles expérimentales jusqu'à validation. Limiter les hooks à la surface concernée, conserver le comportement d'origine par défaut et vérifier le contraste, le focus et TalkBack. Éviter les modifications du manifeste.
+- Après chaque étape fonctionnelle, vérifier `git status`, `git diff`, lancer `./gradlew buildAndroid --console=plain` et les tests pertinents. Contrôler le bundle dans `patches/build/libs/`. Distinguer compilation, validation du bytecode et essai sur appareil.
+- Actualiser PROGRESS.md, vérifier `git diff --cached --check` et le diff indexé, puis créer un commit local Conventional Commits en anglais par étape. Exclure secrets, clés, APK, sorties de compilation et métadonnées générées. Push, merge et publication exigent l'autorisation de l'utilisateur.
