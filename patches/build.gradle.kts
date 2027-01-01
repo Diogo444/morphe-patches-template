@@ -31,6 +31,10 @@ val patchListGeneratorClasspath = configurations.create("patchListGeneratorClass
 
 dependencies {
     implementation(libs.morphe.patches.library)
+    testImplementation(libs.junit)
+    testImplementation(libs.arsclib)
+    testImplementation(libs.coroutines)
+    testImplementation(libs.smali)
 
     compileOnly(libs.gson)
     patchListGeneratorClasspath(libs.gson)

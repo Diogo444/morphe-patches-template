@@ -5,12 +5,19 @@ morphe-patches-library = "2.4.1"
 smali = "a68ae1212f"
 annotation = "1.10.0"
 gson = "2.15.0"
+junit = "4.13.2"
+arsclib = "07bc67108b"
+coroutines = "1.10.2"
 animalsniffer = "2.0.1"
 gummy-bears = "0.16.0"
 
 [libraries]
 annotation = { module = "androidx.annotation:annotation", version.ref = "annotation" }
 gson = { module = "com.google.code.gson:gson", version.ref = "gson" }
+junit = { module = "junit:junit", version.ref = "junit" }
+arsclib = { module = "com.github.MorpheApp:ARSCLib", version.ref = "arsclib" }
+coroutines = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "coroutines" }
+smali = { module = "com.github.MorpheApp.smali:smali", version.ref = "smali" }
 android-api-signature = { module = "com.toasttab.android:gummy-bears-api-26", version.ref = "gummy-bears" }
 # Gradle plugins adds the dependency during build, this declaration is here only for dependabot to provide updates.
 #noinspection UnusedVersionCatalogEntry

@@ -29,3 +29,10 @@ Fichiers ajoutés à cette étape : AGENTS.md et PROGRESS.md.
 - Chaque couleur est activable séparément. Les options de compilation définissent les valeurs initiales. En leur absence, les interrupteurs sont désactivés et les sélecteurs proposent un bleu et un violet. Au retour dans l'activité, les valeurs sont relues. La bibliothèque partagée est utilisée en `compileOnly`. Le mode autonome utilise les options du patch.
 - La recherche de la barre se fait au changement de disposition, avec vérification de la sélection avant le dessin. Une couleur mal formée ou transparente revient au style original.
 - `./gradlew buildAndroid --console=plain` et `unzip -tq` réussis, quatre clés présentes dans le DEX. L'intégration des réglages dans YouTube reste à vérifier avec un bundle officiel contenant le contrat add-on.
+
+## Tests automatisés
+
+- Ajout des dépendances de test dans `gradle/libs.versions.toml`, `patches/build.gradle.kts` et `extensions/youtube/build.gradle.kts`. Tests dans `extensions/youtube/src/test/` et `patches/src/test/`, avec quatre fichiers smali synthétiques. Les APK de test sont générés dans un répertoire temporaire JUnit.
+- `./gradlew :patches:test :extensions:youtube:testDebugUnitTest --console=plain` réussi, 6 tests, 0 échec. Deux tests Java vérifient la syntaxe et un contraste d'au moins 4,5:1 pour 4 913 couleurs opaques. Quatre tests Kotlin vérifient les options, les appels injectés dans le DEX, les déclarations de préférences et l'absence de hooks sans couleurs ni intégration officielle. Le moteur utilise `validate = true` sur les données synthétiques.
+- Une erreur de cache Kotlin (`EOFException`) a été résolue en redémarrant les démons Gradle. La compilation des tests a ensuite nécessité de remplacer `orEmpty()` sur un `Iterable` nullable par `?: emptyList()`.
+- `./gradlew buildAndroid --console=plain` et `unzip -tq patches/build/libs/patches-1.0.0.mpp` réussis. Les fixtures simulent les points d'entrée et les classes officielles. Elles ne couvrent ni l'inflation réelle des préférences ni la hiérarchie visuelle de YouTube.
