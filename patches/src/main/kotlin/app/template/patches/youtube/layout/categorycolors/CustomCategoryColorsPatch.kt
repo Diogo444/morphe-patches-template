@@ -15,6 +15,8 @@ import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.classDefByOrNull
 import app.morphe.patcher.patch.colorOption
 import app.morphe.patcher.patch.patch
+import app.morphe.patcher.resource.ResourceType
+import app.morphe.patcher.resource.resourceId
 import app.morphe.patcher.util.findInstructionIndicesReversed
 import app.morphe.patcher.util.getReference
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -76,13 +78,17 @@ val customCategoryColorsPatch = patch(
             return@finalize
         }
 
+        // Resolve the official PageAmbientColors anchor before patching. A missing
+        // filter bar should fail validation rather than silently produce an inert APK.
+        val filterBarId = resourceId(ResourceType.ID, "filter_bar").toInt()
         YouTubeActivityOnCreateFingerprint.method.addInstructions(
             0,
             """
                 ${if (hasSettings) "invoke-static {}, $ADD_ON_MANAGER->ensureLoaded()V" else ""}
                 const t0, $normalColor
                 const t1, $selectedColor
-                invoke-static { p0, t0, t1 }, $EXTENSION_CLASS->install(Landroid/app/Activity;II)V
+                const t2, $filterBarId
+                invoke-static { p0, t0, t1, t2 }, $EXTENSION_CLASS->install(Landroid/app/Activity;III)V
             """
         )
 

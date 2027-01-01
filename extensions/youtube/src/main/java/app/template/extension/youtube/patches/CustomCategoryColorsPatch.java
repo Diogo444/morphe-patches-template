@@ -32,19 +32,19 @@ public final class CustomCategoryColorsPatch implements ViewTreeObserver.OnPreDr
     private ViewTreeObserver observer;
     private final ViewTreeObserver.OnGlobalLayoutListener layoutListener;
 
-    private CustomCategoryColorsPatch(Activity activity, int normalColor, int selectedColor) {
+    private CustomCategoryColorsPatch(Activity activity, int normalColor, int selectedColor, int barId) {
         this.activity = activity;
         this.normalColor = normalColor;
         this.selectedColor = selectedColor;
-        barId = activity.getResources().getIdentifier("filter_bar", "id", activity.getPackageName());
+        this.barId = barId;
         layoutListener = () -> bar = activity.findViewById(barId);
     }
 
-    public static void install(Activity activity, int normalColor, int selectedColor) {
+    public static void install(Activity activity, int normalColor, int selectedColor, int barId) {
         try {
             CustomCategoryColorsPatch previous = current.get();
             if (previous != null) previous.stop();
-            CustomCategoryColorsPatch patch = new CustomCategoryColorsPatch(activity, normalColor, selectedColor);
+            CustomCategoryColorsPatch patch = new CustomCategoryColorsPatch(activity, normalColor, selectedColor, barId);
             // The activity owns the listener even before the first browse endpoint arrives.
             activity.getApplication().registerActivityLifecycleCallbacks(new CategoryLifecycle(activity, patch));
             current = new WeakReference<>(patch);
@@ -73,7 +73,7 @@ public final class CustomCategoryColorsPatch implements ViewTreeObserver.OnPreDr
             normalColor = settings.color(false);
             selectedColor = settings.color(true);
         }
-        if (!home || barId == 0 || (normalColor == 0 && selectedColor == 0)) {
+        if (!home || (normalColor == 0 && selectedColor == 0)) {
             stop();
             return;
         }

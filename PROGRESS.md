@@ -36,3 +36,7 @@ Fichiers ajoutés à cette étape : AGENTS.md et PROGRESS.md.
 - `./gradlew :patches:test :extensions:youtube:testDebugUnitTest --console=plain` réussi, 6 tests, 0 échec. Deux tests Java vérifient la syntaxe et un contraste d'au moins 4,5:1 pour 4 913 couleurs opaques. Quatre tests Kotlin vérifient les options, les appels injectés dans le DEX, les déclarations de préférences et l'absence de hooks sans couleurs ni intégration officielle. Le moteur utilise `validate = true` sur les données synthétiques.
 - Une erreur de cache Kotlin (`EOFException`) a été résolue en redémarrant les démons Gradle. La compilation des tests a ensuite nécessité de remplacer `orEmpty()` sur un `Iterable` nullable par `?: emptyList()`.
 - `./gradlew buildAndroid --console=plain` et `unzip -tq patches/build/libs/patches-1.0.0.mpp` réussis. Les fixtures simulent les points d'entrée et les classes officielles. Elles ne couvrent ni l'inflation réelle des préférences ni la hiérarchie visuelle de YouTube.
+
+## Vérification de la ressource
+
+`CustomCategoryColorsPatch.kt` résout maintenant `id/filter_bar` avec `resourceId` au patchage et passe l'identifiant à `CustomCategoryColorsPatch.java`. En présence de couleurs ou de réglages, un APK dépourvu de ce repère échoue explicitement. `CustomCategoryColorsTest.kt` couvre ce cas. Compilation Android, intégrité du bundle et 7 tests réussis, dont 5 côté patcher et 2 côté extension.

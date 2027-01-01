@@ -3,6 +3,7 @@ package app.template.patches.youtube.layout.categorycolors
 import app.morphe.patcher.Patcher
 import app.morphe.patcher.PatcherConfig
 import app.morphe.patcher.patch.OptionException
+import app.morphe.patcher.patch.PatchException
 import com.android.tools.smali.dexlib2.Opcodes
 import com.android.tools.smali.dexlib2.dexbacked.DexBackedDexFile
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
@@ -63,8 +64,16 @@ class CustomCategoryColorsTest {
         assertTrue(patch(withAddOn = false, color = null).isEmpty())
     }
 
-    private fun patch(withAddOn: Boolean, color: String?): Set<String> {
-        val input = buildFixture(withAddOn)
+    @Test
+    fun rejectsMissingFilterBar() {
+        val error = assertThrows(PatchException::class.java) {
+            patch(withAddOn = false, color = "#123456", barName = "unrelated")
+        }
+        assertTrue(error.stackTraceToString().contains("filter_bar"))
+    }
+
+    private fun patch(withAddOn: Boolean, color: String?, barName: String = "filter_bar"): Set<String> {
+        val input = buildFixture(withAddOn, barName)
         val patch = customCategoryColorsPatch
         patch.options["selectedColor"] = color
         try {
@@ -105,7 +114,7 @@ class CustomCategoryColorsTest {
     }
 
     // Only the anchors used by the patch are represented. No YouTube APK is involved.
-    private fun buildFixture(withAddOn: Boolean): File {
+    private fun buildFixture(withAddOn: Boolean, barName: String): File {
         val names = mutableListOf("MainActivity", "Browse")
         if (withAddOn) names.addAll(listOf("AddOnManager", "ColorPickerPreference"))
         val files = names.map { name ->
@@ -131,7 +140,7 @@ class CustomCategoryColorsTest {
             }
             module.setManifest(manifest)
             module.setTableBlock(TableBlock().apply {
-                newPackage(0x7f, manifest.packageName).getOrCreate("", "id", "filter_bar").setDataAsBoolean(false)
+                newPackage(0x7f, manifest.packageName).getOrCreate("", "id", barName).setDataAsBoolean(false)
             })
             module.add(FileInputSource(dex, "classes.dex"))
             module.writeApk(apk)
